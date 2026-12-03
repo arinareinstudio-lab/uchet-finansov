@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16263f">
+  <title>Учет финансов, голосовой планер</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    // тема до отрисовки, чтобы не мигало
+    try {
+      var theme = localStorage.getItem('uchet-finansov-theme') || 'light';
+      if (theme === 'system') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = theme;
+    } catch (e) { /* хранилище недоступно */ }
+  </script>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <h1>Учет финансов, голосовой планер</h1>
+        <span class="version">тестовая версия 1.0</span>
+      </div>
+      <button type="button" id="settingsOpen" class="gear" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"></path><circle cx="12" cy="12" r="6.6"></circle></svg></button>
+    </header>
+
+    <p id="storageWarning" class="warning" role="alert" hidden></p>
+
+    <!-- ===== Главная ===== -->
+    <div id="view-home">
+      <h2 class="view-title">Главная</h2>
+      <section class="balance" aria-label="Остаток">
+        <p class="balance-label">Остаток</p>
+        <p id="balance" class="balance-value">0 ₽</p>
+        <div id="spent" class="spent" hidden>
+          <div class="spent-line"><span>Потрачено от доходов за месяц</span><strong id="spentPercent">0%</strong></div>
+          <div class="spent-track" aria-hidden="true"><div id="spentBar" class="spent-bar"></div></div>
+        </div>
+        <p id="monthName" class="balance-month"></p>
+        <dl class="totals">
+          <div class="total income"><dt>Доходы</dt><dd id="monthIncome">0 ₽</dd></div>
+          <div class="total expense"><dt>Расходы</dt><dd id="monthExpense">0 ₽</dd></div>
+        </dl>
+      </section>
+
+      <section id="addPanel" class="panel" aria-labelledby="addTitle">
+        <h2 id="addTitle">Новая операция</h2>
+
+        <div id="voiceBlock">
+          <div class="voice">
+            <button type="button" id="micButton" class="mic" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="12" rx="3"></rect>
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path>
+              </svg>
+              <span id="micLabel">Сказать</span>
+            </button>
+            <p id="voiceStatus" class="status" role="status">Например: «яйца 250 рублей, стрижка 1500, бензин 2000» — каждая трата запишется в историю отдельно. Для голоса нужен интернет.</p>
+            <p id="voiceHeard" class="heard" hidden></p>
+            <button type="button" id="micCancel" class="link" hidden>Отмена</button>
+          </div>
+          <div id="voiceSaved" class="voice-saved" hidden>
+            <ul id="voiceSavedList" class="saved-list"></ul>
+            <button type="button" id="voiceUndo" class="link block">Отменить эту запись</button>
+          </div>
+        </div>
+
+        <p id="formDone" class="done" role="status"></p>
+      </section>
+
+      <dialog id="manualDialog" class="sheet" aria-labelledby="manualTitle">
+        <h2 id="manualTitle" tabindex="-1" autofocus>Новая запись</h2>
+        <label for="phrase">Исправить или набрать текст вручную</label>
+        <textarea id="phrase" rows="2" placeholder="получил зарплату 50 тысяч"></textarea>
+
+        <form id="form" novalidate>
+          <fieldset class="type">
+            <legend class="visually-hidden">Тип операции</legend>
+            <label class="type-expense"><input type="radio" name="type" value="expense" checked><span>Расход</span></label>
+            <label class="type-income"><input type="radio" name="type" value="income"><span>Доход</span></label>
+          </fieldset>
+
+          <div class="row">
+            <div>
+              <label for="amount">Сумма, ₽</label>
+              <input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+            </div>
+            <div>
+              <label for="date">Дата</label>
+              <input id="date" type="date">
+            </div>
+          </div>
+
+          <label for="category">Категория</label>
+          <select id="category"></select>
+
+          <label for="comment">Комментарий</label>
+          <input id="comment" type="text" maxlength="200" autocomplete="off">
+
+          <p id="formError" class="error" role="alert" hidden></p>
+          <div class="row">
+            <button type="button" id="cancelEdit" class="save secondary same">Отмена</button>
+            <button type="submit" id="saveButton" class="save">Сохранить</button>
+          </div>
+        </form>
+      </dialog>
+
+      <div class="fab-line"><button type="button" id="manualAdd" class="fab" aria-label="Ввести вручную" title="Ввести вручную">+</button></div>
+
+      <section class="panel" aria-labelledby="listTitle">
+        <div class="panel-head">
+          <h2 id="listTitle">История</h2>
+          <select id="historyMonth" aria-label="Период истории"></select>
+        </div>
+        <div id="historyTabs" class="tabs" role="group" aria-label="Что показывать">
+          <button type="button" data-type="all">Все</button>
+          <button type="button" data-type="expense">Расходы</button>
+          <button type="button" data-type="income">Доходы</button>
+        </div>
+        <input id="search" type="search" placeholder="Поиск по категории, словам или сумме" aria-label="Поиск в истории">
+        <p id="empty" class="empty"></p>
+        <div id="history"></div>
+      </section>
+
+      <p id="backupReminder" class="reminder" hidden><span>Копию данных не сохраняли больше месяца.</span><button type="button" id="backupReminderOpen" class="link">Сохранить копию</button></p>
+    </div>
+
+    <!-- ===== Долги ===== -->
+    <div id="view-debts" hidden>
+      <h2 class="view-title">Долги</h2>
+      <section class="balance" aria-label="Мои платежи">
+        <p class="balance-label">Мои платежи: осталось оплатить</p>
+        <p id="debtToPay" class="balance-value"></p>
+        <p id="debtMonthName" class="balance-month"></p>
+        <dl class="totals">
+          <div class="total expense"><dt>Всего платежей</dt><dd id="debtMonthAll"></dd></div>
+          <div class="total income"><dt>Мне должны</dt><dd id="debtLent"></dd></div>
+        </dl>
+      </section>
+      <p id="debtMessage" class="debt-message" role="status"></p>
+
+      <section id="debtsEmpty" class="panel">
+        <h2>Платежей и долгов нет</h2>
+        <p class="empty">Нажмите «+» и запишите счета и платежи месяца (квартплата, связь, садик, кредит) или кто должен вам. Отметка галочкой сразу запишет оплату в историю на Главной.</p>
+      </section>
+      <section id="debtPanel-owe" class="panel" aria-labelledby="debtOweTitle">
+        <h2 id="debtOweTitle">Мои платежи</h2>
+        <ul id="debtList-owe" class="list"></ul>
+      </section>
+      <section id="debtPanel-lent" class="panel" aria-labelledby="debtLentTitle">
+        <h2 id="debtLentTitle">Мне должны</h2>
+        <ul id="debtList-lent" class="list"></ul>
+      </section>
+      <section id="debtHistory" class="panel" aria-labelledby="debtHistoryTitle">
+        <div class="panel-head">
+          <h2 id="debtHistoryTitle">История</h2>
+          <select id="debtHistoryMonth" aria-label="Месяц истории долгов"></select>
+        </div>
+        <div id="debtHistoryTabs" class="tabs" role="group" aria-label="Чьи долги">
+          <button type="button" data-direction="owe">Мои платежи</button>
+          <button type="button" data-direction="lent">Мне должны</button>
+        </div>
+        <details id="debtHistoryBox" class="debt-history">
+          <summary>
+            <strong id="debtHistoryName"></strong>
+            <span class="stat"><span>Сумма по списку</span><strong id="debtHistorySum"></strong></span>
+            <span class="stat"><span>Закрыто</span><strong id="debtHistoryDone"></strong></span>
+            <span class="stat"><span>Остаток</span><strong id="debtHistoryLeft"></strong></span>
+          </summary>
+          <ul id="debtHistoryList" class="list"></ul>
+          <p id="debtHistoryEmpty" class="empty">За этот месяц записей нет.</p>
+        </details>
+      </section>
+
+      <div class="fab-line"><button type="button" id="debtAdd" class="fab" aria-label="Добавить платёж или долг" title="Добавить платёж или долг">+</button></div>
+
+      <dialog id="debtDialog" class="sheet" aria-labelledby="debtTitle">
+        <form id="debtForm" novalidate>
+          <h2 id="debtTitle">Новая запись</h2>
+          <div class="voice-line">
+            <button type="button" id="debtMic" class="mic mini" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg><span id="debtMicLabel" class="visually-hidden">Сказать</span></button>
+            <p id="debtVoiceStatus" class="status" role="status">Скажите по схеме: <b>кому — сумма — за что — дата — как платить</b>.</p>
+            <button type="button" id="debtVoiceCancel" class="link" hidden>Отмена</button>
+          </div>
+          <p class="scheme">Например: «ВТБ 2200 рублей платёж по кредиту 20.12.2026 ежемесячно на 6 месяцев», «МТС 880 рублей 15 числа каждый месяц бессрочно», «Квартплата 7600 до 10 декабря», «Мне должен Вася 3000 до 20 января».</p>
+          <p id="debtHeard" class="heard" hidden></p>
+          <fieldset class="type">
+            <legend class="visually-hidden">Чья запись</legend>
+            <label class="type-expense"><input type="radio" name="direction" value="owe" checked><span>Мой платёж</span></label>
+            <label class="type-income"><input type="radio" name="direction" value="lent"><span>Мне должны</span></label>
+          </fieldset>
+
+          <label for="debtWho" id="debtWhoLabel">Кому платить (банк, счёт, имя)</label>
+          <input id="debtWho" name="who" type="text" maxlength="100" autocomplete="off">
+
+          <div class="row">
+            <div>
+              <label for="debtSum" id="debtSumLabel">Сумма</label>
+              <input id="debtSum" name="sum" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+            </div>
+            <div>
+              <label for="debtCurrency">Валюта</label>
+              <select id="debtCurrency" name="currency">
+                <option value="RUB">₽ рубль</option>
+                <option value="USD">$ доллар</option>
+                <option value="EUR">€ евро</option>
+              </select>
+            </div>
+          </div>
+          <p id="debtSumHint" class="status" hidden></p>
+
+          <label for="debtComment">За что (комментарий)</label>
+          <input id="debtComment" name="comment" type="text" maxlength="200" autocomplete="off">
+
+          <fieldset class="type plain">
+            <legend class="visually-hidden">Как возвращать</legend>
+            <label><input type="radio" name="term" value="once" checked><span>Разово</span></label>
+            <label><input type="radio" name="term" value="monthly"><span>Ежемесячно</span></label>
+          </fieldset>
+
+          <div id="debtOnce">
+            <label for="debtDue">Оплатить до</label>
+            <input id="debtDue" name="due" type="date">
+            <div id="debtQuick" class="quick">
+              <button type="button" data-term="week">Неделя</button>
+              <button type="button" data-term="month">Месяц</button>
+              <button type="button" data-term="quarter">3 месяца</button>
+              <button type="button" data-term="none">Без срока</button>
+            </div>
+          </div>
+
+          <div id="debtMonthly" hidden>
+            <p class="status">Кредит уже начат? Укажите ближайший платёж и сколько месяцев осталось.</p>
+            <label class="check-line"><input type="checkbox" id="debtEndless" name="endless"> Бессрочно: счёт приходит каждый месяц (квартплата, связь, садик)</label>
+            <div class="row">
+              <div>
+                <label for="debtPayment">Платёж в месяц</label>
+                <input id="debtPayment" name="payment" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+              </div>
+              <div>
+                <label for="debtFirst">Первый платёж</label>
+                <input id="debtFirst" name="first" type="date">
+              </div>
+            </div>
+            <div id="debtCountRow" class="row">
+              <div>
+                <label for="debtCount">Сколько месяцев</label>
+                <input id="debtCount" name="count" type="number" inputmode="numeric" min="1" max="600" step="1" placeholder="12">
+              </div>
+              <div>
+                <label for="debtUntil">или до даты</label>
+                <input id="debtUntil" name="until" type="date">
+              </div>
+            </div>
+          </div>
+
+          <p id="debtError" class="error" role="alert" hidden></p>
+          <button type="submit" id="debtSave" class="save">Добавить</button>
+          <button type="button" id="debtCancel" class="link block">Отмена</button>
+        </form>
+      </dialog>
+    </div>
+
+    <!-- ===== Накопления ===== -->
+    <div id="view-savings" hidden>
+      <h2 class="view-title">Накопления</h2>
+      <section class="balance" aria-label="Накопления">
+        <p id="savingsTotal" class="balance-value">0 ₽</p>
+        <p class="balance-label">Всего накоплено</p>
+        <p id="savingsHint" class="savings-hint">Если есть любые накопления, нажмите «+» внизу и укажите сумму.</p>
+        <details id="savingsPlacesBox" class="savings-places" hidden>
+          <summary>Где хранятся</summary>
+          <ul id="savingsPlaces"></ul>
+        </details>
+      </section>
+      <p id="savingsMessage" class="debt-message" role="status"></p>
+
+      <section class="panel" aria-labelledby="savingsHistoryTitle">
+        <h2 id="savingsHistoryTitle">История изменений</h2>
+        <p id="savingsHistoryEmpty" class="empty">Изменений пока нет.</p>
+        <ul id="savingsHistory" class="list"></ul>
+        <details id="savingsMore" class="more" hidden>
+          <summary id="savingsMoreTitle"></summary>
+          <ul id="savingsHistoryMore" class="list"></ul>
+        </details>
+      </section>
+      <p class="note">Здесь только текущий запас. Доходы, расходы и долги ведутся в своих разделах.</p>
+
+      <div class="fab-line"><button type="button" id="savingsEdit" class="fab" aria-label="Изменить накопления" title="Изменить накопления">+</button></div>
+      <div class="gem-line"><button type="button" id="gemBadge" class="gem-badge">💎 <span id="gemCount">0</span></button></div>
+
+      <dialog id="savingsDialog" class="sheet" aria-labelledby="savingsTitle">
+        <form id="savingsForm" novalidate>
+          <h2 id="savingsTitle">Корректировка</h2>
+          <div class="voice-line">
+            <button type="button" id="savingsMic" class="mic mini" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg><span id="savingsMicLabel" class="visually-hidden">Сказать</span></button>
+            <p id="savingsVoiceStatus" class="status" role="status">Можно голосом: «у меня 300 тысяч, из них 150 в банке и 150 наличными», «сняла 20 тысяч с карты», «положила 10 тысяч на вклад».</p>
+            <button type="button" id="savingsVoiceCancel" class="link" hidden>Отмена</button>
+          </div>
+          <p id="savingsHeard" class="heard" hidden></p>
+
+          <h3 class="places-title">Где лежат накопления</h3>
+          <div id="savingsPlaceRows"></div>
+          <button type="button" id="savingsAddPlace" class="link">+ Добавить место</button>
+          <p class="savings-sum">Общая сумма накоплений<strong id="savingsNewSum">0 ₽</strong></p>
+          <p class="status">Складывается из мест. Убрали место или поставили 0 — общая сумма уменьшится.</p>
+          <button type="button" id="savingsZero" class="save secondary" hidden>Сохранить 0,00</button>
+          <datalist id="savingsPlaceNames"></datalist>
+
+
+          <p id="savingsError" class="error" role="alert" hidden></p>
+          <div class="row">
+            <button type="button" id="savingsCancel" class="save secondary same">Отмена</button>
+            <button type="submit" class="save">Сохранить</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="gemsDialog" class="sheet" aria-labelledby="gemsTotal">
+        <h2 id="gemsTotal" class="gems-total"></h2>
+        <p id="gemsRank" class="gems-rank"></p>
+        <p class="status">Алмаз появляется, когда после корректировки накоплений стало больше: +1, а если на 10 000 ₽ и больше — +2. Уменьшение алмазы не забирает.</p>
+        <ul id="gemsRanks" class="ranks"></ul>
+        <button type="button" id="gemsClose" class="save secondary">Закрыть</button>
+      </dialog>
+    </div>
+
+    <!-- ===== Аналитика ===== -->
+    <div id="view-analytics" hidden>
+      <div class="panel-head analytics-head">
+        <h2>Аналитика</h2>
+        <select id="periodSelect" aria-label="Период">
+          <option value="month">Месяц</option>
+          <option value="year">Год</option>
+          <option value="all">Всё время</option>
+        </select>
+      </div>
+
+      <dl class="cards">
+        <div class="card income"><dt>Доходы</dt><dd id="sumIncome"></dd></div>
+        <div class="card expense"><dt>Расходы</dt><dd id="sumExpense"></dd></div>
+        <div class="card rest"><dt>Остаток за период</dt><dd id="sumRest"></dd></div>
+        <div class="card rest"><dt>Мои сбережения</dt><dd id="sumSavings"></dd></div>
+      </dl>
+
+      <div class="period">
+        <button type="button" id="periodPrev" class="small" aria-label="Предыдущий период">‹</button>
+        <strong id="periodTitle"></strong>
+        <button type="button" id="periodNext" class="small" aria-label="Следующий период">›</button>
+      </div>
+
+      <section class="panel" aria-labelledby="structureTitle">
+        <div id="structureTabs" class="tabs" role="group" aria-label="Расходы или доходы">
+          <button type="button" data-type="expense">Расходы</button>
+          <button type="button" data-type="income">Доходы</button>
+        </div>
+        <h2 id="structureTitle"></h2>
+        <p id="structureEmpty" class="empty"></p>
+        <div id="donut" class="donut"></div>
+        <ul id="legend" class="legend"></ul>
+      </section>
+
+      <section id="categoryPanel" class="panel" aria-labelledby="categoryTitle" hidden>
+        <div class="panel-head">
+          <h2 id="categoryTitle"></h2>
+          <strong id="categorySum" class="category-sum"></strong>
+        </div>
+        <p id="categoryEmpty" class="empty">За этот период здесь ничего нет.</p>
+        <ul id="categoryList" class="list"></ul>
+      </section>
+
+      <section id="analyticsAverage" class="panel" aria-label="Средние траты и подушка безопасности">
+        <p id="averageWait" class="empty">Здесь появятся средние траты в день и подушка безопасности, когда накопятся записи за 3 полных месяца.</p>
+        <div id="averageBox">
+          <p class="stat"><span>В среднем траты в день<small id="averageNote" class="stat-note"></small></span><strong id="averageSum"></strong></p>
+          <p class="stat"><span>Подушка безопасности<small id="cushionNote" class="stat-note"></small></span><strong id="cushionSum"></strong></p>
+        </div>
+      </section>
+
+      <section id="analyticsDetails" class="panel" aria-labelledby="largestTitle">
+        <h2 id="largestTitle"></h2>
+        <ul id="largest" class="list"></ul>
+      </section>
+    </div>
+
+    <!-- ===== Дела и блокнот ===== -->
+    <div id="view-tasks" hidden>
+      <div id="planTabs" class="tabs on-bg" role="group" aria-label="Дела или блокнот">
+        <button type="button" data-pane="tasks">Дела</button>
+        <button type="button" data-pane="notes">Блокнот</button>
+      </div>
+
+      <div id="paneTasks">
+        <div class="panel-head"><h2>Дела</h2><span id="tasksCount" class="version"></span></div>
+        <p id="taskMessage" class="done" role="status"></p>
+        <p id="tasksEmpty" class="empty"></p>
+        <section id="tasksGroup-late" class="task-group" hidden>
+          <h3 class="done-title">Просрочено</h3>
+          <ul id="tasks-late" class="list panel"></ul>
+        </section>
+        <section id="tasksGroup-today" class="task-group" hidden>
+          <h3 class="done-title">Сегодня</h3>
+          <ul id="tasks-today" class="list panel"></ul>
+        </section>
+        <section id="tasksGroup-later" class="task-group" hidden>
+          <h3 class="done-title">Позже</h3>
+          <ul id="tasks-later" class="list panel"></ul>
+        </section>
+        <section id="tasksGroup-none" class="task-group" hidden>
+          <h3 class="done-title">Без даты</h3>
+          <ul id="tasks-none" class="list panel"></ul>
+        </section>
+        <details id="tasksGroup-done" class="task-group" hidden>
+          <summary id="doneTitle" class="done-title"></summary>
+          <ul id="tasks-done" class="list panel"></ul>
+        </details>
+        <p class="note">Напоминания появляются, пока приложение открыто. Пропущенные покажутся при следующем открытии.</p>
+
+        <div class="dock">
+          <input id="taskSearch" type="search" placeholder="Поиск" aria-label="Поиск по делам">
+          <button type="button" id="taskAdd" class="dock-add" aria-label="Новое дело" title="Новое дело"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18zM13 20h7"></path></svg></button>
+        </div>
+      </div>
+
+      <div id="paneNotes" hidden>
+        <div class="panel-head"><h2>Блокнот</h2><button type="button" id="notesSelect" class="link">Выбрать</button></div>
+        <p id="notesEmpty" class="empty"></p>
+        <div id="notesList"></div>
+
+        <div id="notesDock" class="dock">
+          <input id="notesSearch" type="search" placeholder="Поиск" aria-label="Поиск по блокноту">
+          <button type="button" id="notesAdd" class="dock-add" aria-label="Новая запись" title="Новая запись"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18zM13 20h7"></path></svg></button>
+        </div>
+        <div id="selectBar" class="dock select-bar" hidden>
+          <span id="selectCount"></span>
+          <button type="button" id="selectPin">Закрепить</button>
+          <button type="button" id="selectDelete">Удалить</button>
+          <button type="button" id="selectCancel">Отмена</button>
+        </div>
+      </div>
+
+      <dialog id="taskDialog" class="sheet" aria-labelledby="taskTitle">
+        <form id="taskForm" novalidate>
+          <h2 id="taskTitle">Новое дело</h2>
+          <label for="taskInput">Исправить или набрать вручную текст</label>
+          <textarea id="taskInput" rows="2" maxlength="300"></textarea>
+          <div class="voice-line">
+            <button type="button" id="taskMic" class="mic mini" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg><span id="taskMicLabel" class="visually-hidden">Сказать</span></button>
+            <p id="taskStatus" class="status" role="status">Нажмите на микрофон и скажите дело. Для голоса нужен интернет.</p>
+            <button type="button" id="taskVoiceCancel" class="link" hidden>Отмена</button>
+          </div>
+          <button type="button" id="remindToggle" class="link remind-toggle" aria-expanded="false">⏰ Добавить напоминание</button>
+          <div id="remindBlock" hidden>
+            <div class="row">
+              <div><label for="remindDate">Дата</label><input id="remindDate" type="date"></div>
+              <div><label for="remindTime">Время</label><input id="remindTime" type="time"></div>
+            </div>
+            <label for="remindRepeat">Повтор</label>
+            <select id="remindRepeat">
+              <option value="once">Один раз</option>
+              <option value="day">Каждый день</option>
+              <option value="days">По дням недели</option>
+              <option value="week">Еженедельно</option>
+              <option value="month">Ежемесячно</option>
+              <option value="year">Ежегодно</option>
+            </select>
+            <div id="remindDays" class="day-picks" role="group" aria-label="Дни недели" hidden>
+              <button type="button" data-day="1" aria-label="Понедельник">пн</button>
+              <button type="button" data-day="2" aria-label="Вторник">вт</button>
+              <button type="button" data-day="3" aria-label="Среда">ср</button>
+              <button type="button" data-day="4" aria-label="Четверг">чт</button>
+              <button type="button" data-day="5" aria-label="Пятница">пт</button>
+              <button type="button" data-day="6" aria-label="Суббота">сб</button>
+              <button type="button" data-day="7" aria-label="Воскресенье">вс</button>
+            </div>
+          </div>
+          <p id="taskError" class="error" role="alert" hidden></p>
+          <div class="row">
+            <button type="button" id="taskClose" class="save secondary same">Отмена</button>
+            <button type="submit" class="save">Готово</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </main>
+
+  <section id="noteEditor" class="note-editor" aria-label="Запись" hidden>
+    <div class="note-page">
+      <div class="note-top">
+        <button type="button" id="noteBack" class="round" aria-label="Назад" title="Назад">‹</button>
+        <button type="button" id="noteShare" class="round" aria-label="Поделиться" title="Поделиться"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M8.2 11l7.6-4M8.2 13l7.6 4"></path></svg></button>
+        <button type="button" id="noteDelete" class="round" aria-label="Удалить запись" title="Удалить запись"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"></path></svg></button>
+      </div>
+      <input id="noteTitle" class="note-name" type="text" maxlength="120" placeholder="Имя или дата" aria-label="Имя или дата" autocomplete="off">
+      <button type="button" id="noteToday" class="link note-today">Поставить сегодняшнюю дату</button>
+      <div id="noteBody" class="note-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Текст записи" data-hint="Напишите что-нибудь"></div>
+    </div>
+    <div class="note-bottom">
+      <div class="note-voice"><p id="noteStatus" class="status" role="status"></p><button type="button" id="noteVoiceCancel" class="link" hidden>Отмена</button></div>
+      <div id="bgPicker" class="bg-picker" role="group" aria-label="Выбор фона" hidden>
+        <button type="button" class="swatch bg0" data-bg="0" aria-label="Зелёные веточки" title="Зелёные веточки"></button>
+        <button type="button" class="swatch bg1" data-bg="1" aria-label="Голубая веточка" title="Голубая веточка"></button>
+        <button type="button" class="swatch bg2" data-bg="2" aria-label="Тёмный" title="Тёмный"></button>
+        <button type="button" class="swatch bg3" data-bg="3" aria-label="Облака" title="Облака"></button>
+      </div>
+      <div class="note-tools">
+        <button type="button" id="notePhoto" aria-label="Добавить фото" title="Добавить фото"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-2.5h5L16 8h4v11H4z"></path><circle cx="12" cy="13" r="3.2"></circle></svg></button>
+        <button type="button" id="noteMic" aria-pressed="false" title="Голос"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg><span id="noteMicLabel" class="visually-hidden">Сказать</span></button>
+        <button type="button" id="noteCheck" aria-label="Пункт с галочкой" title="Пункт с галочкой"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M8 12.2l2.8 2.8L16 9.5"></path></svg></button>
+        <button type="button" id="noteBg" aria-label="Фон записи" title="Фон записи" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.8-.9 1.4-1.9-.5-1.2.2-2.4 1.6-2.4h1.6a3.9 3.9 0 0 0 3.9-3.9C20.5 7.6 16.7 3.5 12 3.5z"></path><circle cx="7.8" cy="11.5" r="1.1"></circle><circle cx="10.5" cy="7.6" r="1.1"></circle><circle cx="15.2" cy="8.2" r="1.1"></circle></svg></button>
+      </div>
+      <input id="notePhotoFile" type="file" accept="image/*" multiple hidden>
+    </div>
+  </section>
+
+  <section id="settings" class="screen" aria-label="Настройки" hidden>
+    <div class="screen-page">
+      <div class="screen-top">
+        <button type="button" id="settingsBack" class="screen-back" aria-label="Назад" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+        <h2>Настройки</h2>
+      </div>
+
+      <section class="panel" aria-labelledby="themeTitle">
+        <h2 id="themeTitle">Оформление</h2>
+        <div id="themeTabs" class="tabs" role="group" aria-label="Тема">
+          <button type="button" data-theme="light">Светлая</button>
+          <button type="button" data-theme="dark">Тёмная</button>
+          <button type="button" data-theme="system">Как в телефоне</button>
+        </div>
+      </section>
+
+      <section id="backupPanel" class="panel" aria-labelledby="backupTitle">
+        <h2 id="backupTitle">Резервная копия</h2>
+        <p class="empty">Записи, платежи, накопления, дела и блокнот хранятся только в этом браузере. Если очистить его данные, они пропадут. Скачайте копию, чтобы этого не бояться.</p>
+        <button type="button" id="backupSave" class="save">Сохранить копию в файл</button>
+        <button type="button" id="backupOpen" class="save secondary">Восстановить из файла</button>
+        <input id="backupFile" type="file" accept=".json,application/json" hidden>
+        <p id="backupStatus" class="status center" role="status"></p>
+        <p id="backupDate" class="status center"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="helpTitle">
+        <h2 id="helpTitle">Помощь</h2>
+        <ul class="menu">
+          <li><button type="button" id="guideOpen">Инструкция</button></li>
+          <li><button type="button" id="welcomeAgain">Знакомство с приложением</button></li>
+          <li><button type="button" id="supportOpen">Поддержка</button></li>
+        </ul>
+        <p id="helpStatus" class="status" role="status"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="docsTitle">
+        <h2 id="docsTitle">Документы</h2>
+        <ul class="menu">
+          <li><button type="button" id="privacyOpen">Политика конфиденциальности</button></li>
+          <li><button type="button" id="termsOpen">Условия использования</button></li>
+        </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="aboutTitle">
+        <h2 id="aboutTitle">О приложении</h2>
+        <p class="about"><strong>Учет финансов, голосовой планер</strong>Тестовая версия 1.0, сборка от 3 декабря 2026 года. Работает без регистрации, записи хранятся только на этом устройстве.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="wipeTitle">
+        <h2 id="wipeTitle">Удалить все данные</h2>
+        <p class="empty">Сотрёт все записи, платежи, накопления, дела, заметки и фото в этом браузере. Вернуть их можно только из резервной копии.</p>
+        <button type="button" id="wipeAll" class="save danger">Удалить все данные</button>
+      </section>
+    </div>
+
+    <dialog id="docDialog" class="sheet" aria-labelledby="docTitle">
+      <h2 id="docTitle"></h2>
+      <div id="docText" class="doc"></div>
+      <button type="button" id="docClose" class="save secondary">Закрыть</button>
+    </dialog>
+  </section>
+
+  <section id="welcome" class="welcome" aria-label="Знакомство с приложением" hidden>
+    <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div id="welcomeArt" class="welcome-art" aria-hidden="true"></div>
+      <h2 id="welcomeTitle"></h2>
+      <p id="welcomeText"></p>
+      <div id="welcomeDots" class="welcome-dots" aria-hidden="true"></div>
+      <div class="welcome-actions">
+        <button type="button" id="welcomeSkip" class="save secondary">Пропустить</button>
+        <button type="button" id="welcomeNext" class="save">Далее</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="banner" class="banner" role="alert" hidden>
+    <div><span id="bannerTime" class="banner-time"></span><strong id="bannerText"></strong></div>
+    <div class="banner-actions"><button type="button" id="bannerDone">Выполнено</button><button type="button" id="bannerHide">Скрыть</button></div>
+  </section>
+
+  <nav class="nav" aria-label="Разделы">
+    <button type="button" data-view="home" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>Главная
+    </button>
+    <button type="button" data-view="debts">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM4 8l12-4v4M4 12h16M15 16h2"></path></svg>Долги
+    </button>
+    <button type="button" data-view="savings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5-6 5 6-5 10zM7 10h10M10 10l2-6 2 6-2 10"></path></svg>Накопления
+    </button>
+    <button type="button" data-view="analytics">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M9 16v-5M13 16V8M17 16v-3"></path></svg>Аналитика
+    </button>
+    <button type="button" data-view="tasks">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"></path></svg>Дела
+    </button>
+  </nav>
+
+  <script src="common.js"></script>
+  <script src="parser.js"></script>
+  <script src="voice.js"></script>
+  <script src="analytics.js"></script>
+  <script src="debts.js"></script>
+  <script src="savings.js"></script>
+  <script src="todo.js"></script>
+  <script src="photos.js"></script>
+  <script src="notes.js"></script>
+  <script src="app.js"></script>
+  <script src="backup.js"></script>
+  <script src="settings.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>
