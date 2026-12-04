@@ -17,8 +17,9 @@
     'language-not-supported': 'Этот браузер не распознаёт русскую речь. Наберите текст руками.'
   };
 
-  // На Android непрерывный режим может присылать одни и те же слова по нескольку раз.
-  // Поэтому там запись идёт короткими сеансами, которые сменяют друг друга.
+  // На Android непрерывный режим может присылать одни и те же слова по нескольку раз:
+  // это убирает sessionText. Короткие сеансы там не используем — каждый новый сеанс
+  // телефон отмечает звуковым сигналом, и на паузах между фразами было бы много сигналов.
   var IS_ANDROID = /Android/i.test(root.navigator.userAgent);
 
   var current = null; // одновременно идёт только одна запись
@@ -114,7 +115,7 @@
       var heard = false;
       session.lang = 'ru-RU';
       session.interimResults = true;
-      session.continuous = !IS_ANDROID;
+      session.continuous = true;
 
       session.onresult = function (event) {
         if (recording !== r || r.session !== session) return;

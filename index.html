@@ -60,7 +60,7 @@
               </svg>
               <span id="micLabel">Сказать</span>
             </button>
-            <p id="voiceStatus" class="status" role="status">Например: «яйца 250 рублей, стрижка 1500, бензин 2000» — каждая трата запишется в историю отдельно. Для голоса нужен интернет.</p>
+            <p id="voiceStatus" class="status" role="status">Например: «Продукты 1500 рублей», «Бензин 1558», «Поступило 85 000». В истории всё сохранится отдельно.</p>
             <p id="voiceHeard" class="heard" hidden></p>
             <button type="button" id="micCancel" class="link" hidden>Отмена</button>
           </div>
@@ -276,6 +276,7 @@
         <details id="savingsPlacesBox" class="savings-places" hidden>
           <summary>Где хранятся</summary>
           <ul id="savingsPlaces"></ul>
+          <p id="savingsNote" class="savings-note" hidden></p>
         </details>
       </section>
       <p id="savingsMessage" class="debt-message" role="status"></p>
@@ -312,6 +313,8 @@
           <button type="button" id="savingsZero" class="save secondary" hidden>Сохранить 0,00</button>
           <datalist id="savingsPlaceNames"></datalist>
 
+          <label for="savingsComment" class="savings-comment-label">Комментарий (необязательно)</label>
+          <textarea id="savingsComment" rows="2" maxlength="200" placeholder="например: Сбер — вклад под 16%, Т-банк — накопительный счёт"></textarea>
 
           <p id="savingsError" class="error" role="alert" hidden></p>
           <div class="row">

@@ -351,12 +351,8 @@
   function saveSpoken(text) {
     var items = Parser.parseMany(text);
     if (!items.length) {
-      // суммы нет: отдаём фразу в ручной ввод
-      resetForm();
-      phrase.value = text;
-      applyPhrase();
-      setTimeout(openManual, 0);
-      return { text: 'Не услышала сумму, поэтому ничего не записано. Повторите или допишите сумму в окне ручного ввода.', problem: true };
+      // суммы нет — ничего не записываем, просим повторить
+      return { text: 'Речь не услышана. Нажмите «Сказать» и повторите.', problem: true };
     }
     var now = Date.now(), day = today();
     var ops = items.map(function (item, i) {
@@ -408,8 +404,8 @@
     setText: function (text) { showHeard(text); },
     onStart: function () { hideSaved(); showHeard(''); $('formDone').textContent = ''; },
     onDone: saveSpoken,
-    // пока суммы нет, ждём дольше: человек может подбирать слова
-    silence: function (text) { return Parser.parsePhrase(text).amount === null ? 9000 : 5000; }
+    // пока суммы нет, ждём 7 секунд тишины: человек может подбирать слова
+    silence: function (text) { return Parser.parsePhrase(text).amount === null ? 7000 : 5000; }
   });
 
   // ---------- Фильтры истории ----------

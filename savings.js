@@ -53,6 +53,8 @@
     $('savingsHint').hidden = !!now;
     var places = now ? now.places : [];
     $('savingsPlacesBox').hidden = !places.length;
+    $('savingsNote').textContent = now && now.comment ? now.comment : '';
+    $('savingsNote').hidden = !(now && now.comment);
     var list = $('savingsPlaces');
     list.textContent = '';
     places.forEach(function (p) {
@@ -69,11 +71,13 @@
     $('savingsMore').hidden = history.length <= SHOWN;
     $('savingsMoreTitle').textContent = 'Показать ещё (' + (history.length - SHOWN) + ')';
     history.forEach(function (e, i) {
+      var older = history[i + 1];
       var li = element('li', 'saving-row');
       li.appendChild(element('span', 'saving-date', shortDate(e.date)));
       var main = element('span', 'saving-main');
       main.appendChild(element('span', 'saving-change', formatMoney(e.before) + ' → ' + formatMoney(e.total) + ' (' + signed(e.total - e.before) + ')'));
-      if (e.comment) main.appendChild(element('span', 'item-details', e.comment));
+      // комментарий переходит из записи в запись — в истории показываем, только когда он изменился
+      if (e.comment && (!older || older.comment !== e.comment)) main.appendChild(element('span', 'item-details', e.comment));
       li.appendChild(main);
       (i < SHOWN ? box : more).appendChild(li);
     });
@@ -175,6 +179,7 @@
     // в прежних версиях общая сумма могла не совпадать с местами
     if (now && !places.length && now.total) places = [{ name: 'Накопления', kopecks: now.total }];
     fillPlaces(places);
+    $('savingsComment').value = now ? now.comment : '';
     var names = $('savingsPlaceNames');
     names.textContent = '';
     var known = DEFAULT_PLACES.slice();
@@ -211,8 +216,8 @@
     if (places === null) return setError('Проверьте суммы по местам: например 150000 или 99,90.');
     var now = current();
     if (!now && !places.length) return setError('Укажите, где лежат накопления и сколько, например «Банк — 150000».');
-    var comment = '';
-    if (now && placesSum(places) === now.total && JSON.stringify(places) === JSON.stringify(now.places) && !comment) {
+    var comment = $('savingsComment').value.trim().slice(0, 200);
+    if (now && placesSum(places) === now.total && JSON.stringify(places) === JSON.stringify(now.places) && comment === now.comment) {
       return setError('Ничего не изменилось.');
     }
     save(places, comment);

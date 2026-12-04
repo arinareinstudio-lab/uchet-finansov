@@ -67,7 +67,7 @@
     var text = plainText(note);
     if (text) left.appendChild(highlighted('note-snippet', text, true));
     var date = new Date(note.updated);
-    left.appendChild(element('span', 'note-time', date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })));
+    left.appendChild(element('span', 'note-time', whenText(date)));
     b.appendChild(left);
 
     var right = element('span', 'note-right');
@@ -79,7 +79,7 @@
       Photos.get(photo).then(function (p) { if (p) image.src = p.thumb; }, function () {});
       right.appendChild(image);
     } else {
-      checks.slice(0, 4).forEach(function (x) {
+      checks.slice(0, 3).forEach(function (x) {
         right.appendChild(element('span', 'note-point' + (x.done ? ' done' : ''), x.text));
       });
     }
@@ -87,6 +87,14 @@
     if (selected) b.appendChild(element('span', 'note-tick', isSelected ? '✓' : ''));
     li.appendChild(b);
     return li;
+  }
+
+  // сегодня — время, в этом году — день и месяц, раньше — полная дата
+  function whenText(date) {
+    var day = localDate(date.getTime());
+    if (day === Common.today()) return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    var p = day.split('-');
+    return p[2] + '.' + p[1] + (p[0] === Common.today().slice(0, 4) ? '' : '.' + p[0]);
   }
 
   function localDate(time) {
@@ -107,7 +115,7 @@
 
     var head = null, list = null;
     found.forEach(function (n) {
-      var title = n.pinned ? 'Закреплённые' : Common.dayTitle(localDate(n.updated));
+      var title = n.pinned ? 'Закреплённые' : 'Все записи';
       if (title !== head) {
         head = title;
         box.appendChild(element('h2', 'notes-day', title));

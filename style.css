@@ -344,15 +344,15 @@ summary.done-title { padding: 8px 0; font-weight: 700; cursor: pointer; }
 .bg0, .bg1, .bg3 { --tick: var(--accent); --tick-ink: #fff; }
 /* на тёмном фоне та же бирюза, но светлее, иначе кружок не виден */
 .bg2 { --tick: #5cc3d4; --tick-ink: #16263f; }
-.notes-day { margin: 18px 4px 8px; }
-.note-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 12px; width: 100%; min-height: 116px; margin-bottom: 10px; padding: 14px 16px; border: 0; border-radius: 18px; font: inherit; text-align: left; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.notes-day { margin: 14px 4px 8px; font-size: 17px; }
+.note-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 10px; width: 100%; min-height: 92px; margin-bottom: 10px; padding: 12px 14px; border: 1px solid rgba(22, 38, 63, 0.08); border-radius: 18px; box-shadow: 0 1px 2px rgba(22, 38, 63, 0.06), 0 4px 14px rgba(22, 38, 63, 0.09); font: inherit; text-align: left; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .note-card.bg0 { background: linear-gradient(90deg, #f6f7f4 60%, rgba(246, 247, 244, 0.55)), #f6f7f4 var(--leaves) center bottom / 100% auto no-repeat; }
 .note-card.bg1 { background: linear-gradient(90deg, #e9f2fa 55%, rgba(233, 242, 250, 0.45)), #e9f2fa var(--sprig) center bottom / 100% auto no-repeat; }
 .note-card.bg3 { background: linear-gradient(90deg, #d8eaf8 50%, rgba(216, 234, 248, 0.35)), var(--clouds) center bottom / 100% auto no-repeat, linear-gradient(160deg, #cfe5f7, #eaf5fd); }
 .note-card.selected { box-shadow: 0 0 0 3px var(--accent); }
 .note-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.note-title { font-weight: 600; font-size: 18px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.note-snippet { color: var(--soft); font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.note-title { font-weight: 600; font-size: 17px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+.note-snippet { color: var(--soft); font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
 .note-time { margin-top: auto; color: var(--soft); font-size: 13px; }
 .note-card mark { background: #ffd774; color: #16263f; }
 .note-right { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -360,7 +360,7 @@ summary.done-title { padding: 8px 0; font-weight: 700; cursor: pointer; }
 .note-point::before { content: ""; position: absolute; left: 1px; top: 3px; width: 13px; height: 13px; border: 1.5px solid var(--soft); border-radius: 50%; }
 .note-point.done { margin: 0; text-align: left; color: var(--soft); text-decoration: line-through; }
 .note-point.done::before { background: var(--tick); border-color: var(--tick); }
-.note-thumb { width: 100%; height: 96px; object-fit: cover; border-radius: 12px; }
+.note-thumb { width: 100%; height: 72px; object-fit: cover; border-radius: 12px; }
 .note-tick { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--accent); border-radius: 8px; background: #fff; color: var(--accent); font-weight: 700; }
 
 .note-editor { position: fixed; z-index: 3; inset: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
@@ -412,6 +412,8 @@ summary.done-title { padding: 8px 0; font-weight: 700; cursor: pointer; }
 .savings-places li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
 .savings-places li strong { font: 600 17px var(--digits); white-space: nowrap; }
 .savings-places li.muted { color: #b8c6da; }
+.savings-note { margin: 8px 0 2px; padding-top: 8px; border-top: 1px dashed #35496a; color: #dbe4f0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.savings-comment-label { margin-top: 14px; }
 .places-title { margin: 14px 0 2px; font-size: 16px; }
 .savings-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--deep); color: #fff; }
 .savings-sum strong { font: 600 22px var(--digits); white-space: nowrap; }
@@ -468,8 +470,8 @@ summary.done-title { padding: 8px 0; font-weight: 700; cursor: pointer; }
 .doc { max-height: 60vh; overflow-y: auto; font-size: 15px; }
 .doc h3 { margin: 14px 0 4px; font-size: 16px; }
 .doc p { margin: 0 0 8px; }
-.reminder { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fff3cd; color: #5c4400; font-size: 14px; }
-.reminder .link { padding: 6px 0; color: #5c4400; text-decoration: underline; }
+.reminder { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 8px; margin: 12px 0 0; padding: 0; color: var(--muted); font-size: 14px; text-align: center; }
+.reminder .link { padding: 6px 0; color: var(--accent); text-decoration: underline; }
 .tip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); color: var(--ink); font-size: 15px; }
 .tip p { flex: 1 1 220px; margin: 0; }
 .tip button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 14px "Segoe UI", sans-serif; cursor: pointer; }

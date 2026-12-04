@@ -390,7 +390,9 @@
       var part = trimConnectors(raw, k === 0);
       if (!part.length) part = words.slice(a.start, a.end);
       var type;
-      if (k === 0) type = hasTypeWord(part) ? detectType(part) : phraseType;
+      // у первой части без своего слова о доходе: если это узнаваемая трата — это расход,
+      // иначе тип берём по всей фразе («получила 5000 и 3000»)
+      if (k === 0) type = hasTypeWord(part) ? detectType(part) : (categoryOfWords(part, 'expense') !== 'Другое' ? 'expense' : phraseType);
       else {
         var own = part;
         if (raw[0] === 'минус') type = 'expense';
