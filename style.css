@@ -36,6 +36,7 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] .balance, html[data-theme="dark"] .card.rest { box-shadow: inset 0 0 0 1px #33475f; }
 /* записи блокнота выглядят одинаково в обеих темах */
+.welcome-card { --income: #177245; --expense: #b02a4c; }
 .note-card, .note-editor, .welcome-card { --ink: #16263f; --muted: #566579; --surface: #ffffff; --line: #c9d3df; --field: #ffffff; --accent: #0b7285; --accent-soft: #e2f1f4; color-scheme: light; }
 
 * { box-sizing: border-box; }
@@ -475,17 +476,45 @@ summary.done-title { padding: 8px 0; font-weight: 700; cursor: pointer; }
 .tip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); color: var(--ink); font-size: 15px; }
 .tip p { flex: 1 1 220px; margin: 0; }
 .tip button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 14px "Segoe UI", sans-serif; cursor: pointer; }
-.welcome { position: fixed; z-index: 6; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(14, 21, 32, 0.72); }
-.welcome-card { width: 100%; max-width: 400px; padding: 24px 20px 18px; border-radius: 26px; background: #fff; color: var(--ink); text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); }
-.welcome-art { font-size: 54px; line-height: 1.2; }
-.welcome-card h2 { margin: 10px 0 8px; font-size: 22px; }
-.welcome-card p { margin: 0; color: var(--muted); font-size: 16px; min-height: 150px; text-align: left; }
-.welcome-card p b { color: var(--ink); }
-.welcome-dots { display: flex; justify-content: center; gap: 8px; margin: 16px 0; }
-.welcome-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
-.welcome-dots span.on { background: var(--accent); }
-.welcome-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.welcome-actions .save { margin: 0; }
+.welcome { position: fixed; z-index: 6; inset: 0; display: grid; place-items: center; background: rgba(14, 21, 32, 0.72); }
+.welcome-card { display: flex; flex-direction: column; width: 100%; max-width: 440px; height: 100%; max-height: 860px; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 18px; background: #fff; color: var(--ink); text-align: left; }
+@media (min-width: 480px) { .welcome-card { height: auto; min-height: 640px; max-height: calc(100% - 32px); border-radius: 30px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); } }
+body.welcome-open { overflow: hidden; }
+.welcome-top { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
+.welcome-top .link { padding: 6px 0; color: var(--muted); font-size: 14px; text-decoration: none; }
+.welcome-dots { display: flex; gap: 6px; }
+.welcome-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--line); transition: width 0.2s; }
+.welcome-dots i.on { width: 24px; background: var(--accent); }
+.welcome-dots i.done { background: #79e0a8; }
+.welcome-art { margin: 4px 0 2px; }
+.welcome-art svg { display: block; width: 100%; height: 150px; }
+@media (max-height: 640px) { .welcome-art svg { height: 104px; } }
+.welcome-card h2 { margin: 4px 0 6px; font-size: 23px; line-height: 1.2; }
+.welcome-card #welcomeText { margin: 0 0 12px; color: var(--muted); font-size: 15px; line-height: 1.4; }
+.welcome-body .wf { margin-bottom: 10px; }
+.welcome-body label { margin: 6px 0 4px; }
+.wf-row { display: flex; align-items: center; gap: 10px; }
+.wf-row textarea { flex: 1; min-height: 52px; resize: none; }
+.wf-status { margin: 4px 0 0; font-size: 13px; }
+.welcome-body .place-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+.welcome-saved { list-style: none; margin: 0; padding: 0; }
+.welcome-saved li { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; padding: 12px 14px; border-radius: 14px; background: #f4f7fa; font-size: 16px; }
+.welcome-saved .expense { color: var(--expense); }
+.welcome-saved .income { color: var(--income); }
+.welcome-ok { margin: 6px 0 0; color: var(--income); font-weight: 600; }
+.welcome-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.welcome-cards div { padding: 12px; border-radius: 16px; background: #f4f7fa; }
+.welcome-cards small { display: block; color: var(--muted); font-size: 13px; }
+.welcome-cards strong { font: 600 19px var(--digits); white-space: nowrap; }
+.welcome-cards .income strong { color: var(--income); }
+.welcome-cards .expense strong { color: var(--expense); }
+.welcome-cards .dark { background: #16263f; color: #fff; }
+.welcome-cards .dark small { color: #b8c6da; }
+.welcome-note { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+.welcome-guide { margin: 6px 0 0; padding: 12px 14px; border: 1.5px solid #9dbfdc; border-radius: 14px; background: #e9f2fa; }
+.welcome-actions { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.welcome-actions .save { width: 100%; margin: 0; background: #16263f; }
+.welcome-actions .link { padding: 8px 0; color: var(--muted); font-size: 14px; }
 
 .day-picks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
 .day-picks button { aspect-ratio: 1; min-height: 0; min-width: 0; padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: var(--field); color: var(--ink); font: 600 14px "Segoe UI", sans-serif; cursor: pointer; }

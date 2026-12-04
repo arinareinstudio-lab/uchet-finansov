@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#16263f">
   <title>Учет финансов, голосовой планер</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon-32.png?v=2" sizes="32x32" type="image/png">
+  <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+  <link rel="manifest" href="manifest.webmanifest?v=2">
   <script>
     // тема до отрисовки, чтобы не мигало
     try {
@@ -586,13 +586,18 @@
 
   <section id="welcome" class="welcome" aria-label="Знакомство с приложением" hidden>
     <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div class="welcome-top">
+        <div id="welcomeDots" class="welcome-dots" aria-hidden="true"></div>
+        <button type="button" id="welcomeSkip" class="link">Пропустить шаг</button>
+      </div>
       <div id="welcomeArt" class="welcome-art" aria-hidden="true"></div>
       <h2 id="welcomeTitle"></h2>
       <p id="welcomeText"></p>
-      <div id="welcomeDots" class="welcome-dots" aria-hidden="true"></div>
+      <div id="welcomeBody" class="welcome-body"></div>
+      <p id="welcomeError" class="error" role="alert" hidden></p>
       <div class="welcome-actions">
-        <button type="button" id="welcomeSkip" class="save secondary">Пропустить</button>
-        <button type="button" id="welcomeNext" class="save">Далее</button>
+        <button type="button" id="welcomeNext" class="save">Дальше</button>
+        <button type="button" id="welcomeClose" class="link">Пропустить знакомство</button>
       </div>
     </div>
   </section>
